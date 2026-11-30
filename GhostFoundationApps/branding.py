@@ -25,7 +25,7 @@ def apply_ghost_theme(lock_scroll: bool = False, iframe_offset: int = 155) -> No
         }}
         """
         if lock_scroll
-        else "iframe { background: transparent !important; }"
+        else "iframe {{ background: transparent !important; }}"
     )
 
     container_padding_css = (
@@ -41,6 +41,20 @@ def apply_ghost_theme(lock_scroll: bool = False, iframe_offset: int = 155) -> No
         background: radial-gradient(circle at 50% 48%, #262626 0%, #101010 52%, #000000 100%) !important;
         color: #FFFFFF !important;
         {scroll_css}
+    }}
+
+    /* Hide the sidebar resize drag handle */
+    [data-testid="stSidebar"] > div[data-testid="stSidebarResizeHandle"],
+    section[data-testid="stSidebar"] [data-testid="stSidebarResizeHandle"] {{
+        display: none !important;
+        pointer-events: none !important;
+    }}
+
+    /* Lock sidebar width so it cannot be dragged */
+    section[data-testid="stSidebar"] {{
+        width: 280px !important;
+        min-width: 280px !important;
+        max-width: 280px !important;
     }}
 
     /* Maak binnenste Streamlit wrappers transparant zodat gradient & watermerk zichtbaar blijven */

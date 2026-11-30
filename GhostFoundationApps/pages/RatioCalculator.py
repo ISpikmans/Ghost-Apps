@@ -67,7 +67,7 @@ st.markdown(
 
     /* Compact single-line stage rows */
     .stages-list {
-        max-height: 13vh;
+        max-height: 16vh;
         overflow-y: auto;
         padding-right: 2px;
         padding-bottom: 0.15rem;
@@ -77,6 +77,7 @@ st.markdown(
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 0.5rem;
         background: rgba(255, 255, 255, 0.04);
         border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 9px;
@@ -90,9 +91,16 @@ st.markdown(
     .stage-left {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.5rem;
         color: #FFFFFF;
         font-weight: 700;
+        min-width: 0;
+    }
+    .stage-red {
+        font-size: 0.74rem;
+        color: rgba(255, 255, 255, 0.62);
+        font-weight: 500;
     }
     .stage-tag {
         font-size: 0.72rem;
@@ -209,7 +217,8 @@ REDUCTOR_TYPES = {
     "Timing Belts & Pulleys": {"low_eff": 95.0, "range_label": "95%–98%"},
     "Chain & Sprockets": {"low_eff": 93.0, "range_label": "93%–97%"},
     "Friction Pulleys (Flat/Round Belt)": {"low_eff": 80.0, "range_label": "80%–92%"},
-    "Bevel / Worm Gears": {"low_eff": 50.0, "range_label": "50%–90%"},
+    "Bevel Gears": {"low_eff": 50.0, "range_label": "50%–90%"},
+    "Worm Gears": {"low_eff": 40.0, "range_label": "30%–85%"},
 }
 
 FTC_MOTORS = {
@@ -366,15 +375,26 @@ FRC_MOTORS = {
 # ==========================================
 # 3. SESSION STATE FOR DYNAMIC STAGES
 # ==========================================
+DEFAULT_REDUCTOR = "Spur / Helical Gears"
+
 if "stages" not in st.session_state:
     st.session_state.stages = [
-        {"driving": 15, "driven": 30},
-        {"driving": 20, "driven": 25},
+        {"driving": 15, "driven": 30, "reductor": DEFAULT_REDUCTOR},
+        {"driving": 20, "driven": 25, "reductor": DEFAULT_REDUCTOR},
     ]
+else:
+    for _stg in st.session_state.stages:
+        if _stg.get("reductor") not in REDUCTOR_TYPES:
+            _stg["reductor"] = DEFAULT_REDUCTOR
+
+if "target_rpm" not in st.session_state:
+    st.session_state.target_rpm = 300.0
 
 
 def add_stage():
-    st.session_state.stages.append({"driving": 18, "driven": 36})
+    st.session_state.stages.append(
+        {"driving": 18, "driven": 36, "reductor": DEFAULT_REDUCTOR}
+    )
 
 
 def remove_stage():
@@ -411,7 +431,7 @@ with st.sidebar:
     )
 
     if competition == "FTC":
-        st.caption("FTC BIOBUZZ — Legal 12V DC Motors (verify Section 12 / R501)")
+        st.caption("FTC BIOBUZZ — Legal 12V DC Motors")
         motor_catalog = FTC_MOTORS
     else:
         st.caption("FRC — Legal 12V Competition Motors")
@@ -432,21 +452,31 @@ with st.sidebar:
         step=1,
     )
 
-    reductor_type = st.selectbox(
-        "Reductor Type",
-        options=list(REDUCTOR_TYPES.keys()),
-        index=0,
+    _preview_ratio = 1.0
+    for _stg in st.session_state.stages:
+        if _stg["driving"] > 0:
+            _preview_ratio *= _stg["driven"] / _stg["driving"]
+    _preview_out_free_rpm = (
+        (motor_spec["free_rpm"] / _preview_ratio) if _preview_ratio > 0 else motor_spec["free_rpm"]
     )
-    reductor_info = REDUCTOR_TYPES[reductor_type]
-    stage_efficiency_pct = float(reductor_info["low_eff"])
-    st.caption(
-        f"Fixed lower-end efficiency: **{stage_efficiency_pct:.0f}%** "
-        f"(typical range: {reductor_info['range_label']})"
-    )
+    max_rpm_slider = max(1.0, round(_preview_out_free_rpm, 1))
+    clamped_default_rpm = max(0.0, min(float(st.session_state.target_rpm), max_rpm_slider))
 
     st.divider()
     st.markdown("**Target Operating Point**")
     show_target = st.checkbox("Show Target Speed Marker", value=True)
+    if show_target:
+        target_rpm = st.slider(
+            "Target Output Speed [RPM]",
+            min_value=0.0,
+            max_value=max_rpm_slider,
+            value=clamped_default_rpm,
+            step=max(0.5, round(max_rpm_slider / 200.0, 1)),
+            key="target_rpm_slider",
+        )
+        st.session_state.target_rpm = target_rpm
+    else:
+        target_rpm = clamped_default_rpm
 
     st.divider()
     st.markdown("**Transmission Stages**")
@@ -463,8 +493,26 @@ with st.sidebar:
             use_container_width=True,
         )
 
+    reductor_names = list(REDUCTOR_TYPES.keys())
     for idx, stage in enumerate(st.session_state.stages):
-        with st.expander(f"Stage {idx + 1} ({stage['driving']}:{stage['driven']})", expanded=True):
+        current_red = stage.get("reductor", DEFAULT_REDUCTOR)
+        red_idx = reductor_names.index(current_red) if current_red in reductor_names else 0
+        with st.expander(
+            f"Stage {idx + 1} ({stage['driving']}:{stage['driven']}) • {current_red.split()[0]}",
+            expanded=True,
+        ):
+            selected_reductor = st.selectbox(
+                "Reductor",
+                options=reductor_names,
+                index=red_idx,
+                key=f"red_{idx}",
+            )
+            red_info = REDUCTOR_TYPES[selected_reductor]
+            st.caption(
+                f"Lower-end efficiency: **{red_info['low_eff']:.0f}%** "
+                f"(typical: {red_info['range_label']})"
+            )
+
             c1, c2 = st.columns(2)
             with c1:
                 driving = st.number_input(
@@ -484,6 +532,7 @@ with st.sidebar:
                     step=1,
                     key=f"drn_{idx}",
                 )
+            st.session_state.stages[idx]["reductor"] = selected_reductor
             st.session_state.stages[idx]["driving"] = driving
             st.session_state.stages[idx]["driven"] = driven
 
@@ -497,14 +546,21 @@ in_stall_current_a = motor_spec["stall_current_a"] * num_motors
 in_free_current_a = motor_spec["free_current_a"] * num_motors
 
 total_ratio = 1.0
+total_efficiency = 1.0
 stage_summaries = []
-eff_per_stage = stage_efficiency_pct / 100.0
 
 for idx, stg in enumerate(st.session_state.stages):
     drv = stg["driving"]
     drn = stg["driven"]
+    red_name = stg.get("reductor", DEFAULT_REDUCTOR)
+    red_info = REDUCTOR_TYPES.get(red_name, REDUCTOR_TYPES[DEFAULT_REDUCTOR])
+    stage_eff_pct = float(red_info["low_eff"])
+    stage_eff = stage_eff_pct / 100.0
+
     ratio = drn / drv
     total_ratio *= ratio
+    total_efficiency *= stage_eff
+
     if ratio > 1.0:
         ratio_type = "Reduction"
     elif ratio < 1.0:
@@ -517,6 +573,8 @@ for idx, stg in enumerate(st.session_state.stages):
             "index": idx + 1,
             "driving": drv,
             "driven": drn,
+            "reductor": red_name,
+            "efficiency_pct": stage_eff_pct,
             "ratio": ratio,
             "type": ratio_type,
             "is_overdrive": ratio < 1.0,
@@ -524,7 +582,6 @@ for idx, stg in enumerate(st.session_state.stages):
     )
 
 num_stages = len(stage_summaries)
-total_efficiency = eff_per_stage ** num_stages
 total_ratio_type = (
     "Reduction" if total_ratio > 1.0 else ("Overdrive" if total_ratio < 1.0 else "1:1 Direct")
 )
@@ -557,33 +614,6 @@ for i in range(num_pts):
     if e_i > peak_eff_pct:
         peak_eff_pct = e_i
         peak_eff_rpm = rpm_i
-
-with st.sidebar:
-    max_rpm_slider = max(1.0, round(out_free_rpm, 1))
-    best_eff_target = max(0.0, min(round(peak_eff_rpm, 1), max_rpm_slider))
-    target_sig = (
-        competition,
-        selected_motor_name,
-        num_motors,
-        reductor_type,
-        round(total_ratio, 6),
-    )
-    if st.session_state.get("target_sig") != target_sig or "target_rpm" not in st.session_state:
-        st.session_state.target_sig = target_sig
-        st.session_state.target_rpm = best_eff_target
-        st.session_state.target_rpm_slider = best_eff_target
-    else:
-        st.session_state.target_rpm = max(0.0, min(float(st.session_state.target_rpm), max_rpm_slider))
-
-    target_rpm = st.slider(
-        "Target Output Speed [RPM]",
-        min_value=0.0,
-        max_value=max_rpm_slider,
-        value=float(st.session_state.target_rpm),
-        step=max(0.5, round(max_rpm_slider / 200.0, 1)),
-        key="target_rpm_slider",
-    )
-    st.session_state.target_rpm = target_rpm
 
 
 # ==========================================
@@ -623,6 +653,7 @@ with col_mid:
             f'<div class="stage-left">'
             f'<span class="stage-tag">S{stg["index"]}</span>'
             f'<span class="stage-teeth">{stg["driving"]}T <span class="stage-arrow">→</span> {stg["driven"]}T</span>'
+            f'<span class="stage-red">{stg["reductor"]} ({stg["efficiency_pct"]:.0f}%)</span>'
             f'</div>'
             f'<span class="{badge_cls}">{stg["ratio"]:.2f} : 1 ({stg["type"]})</span>'
             f'</div>'
