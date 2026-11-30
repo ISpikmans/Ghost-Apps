@@ -1,0 +1,255 @@
+{
+  "game_video_launch": {
+    "phase": "Phase 1 • Kickoff",
+    "title": "Game Video Launch",
+    "summary": "Watch the season reveal broadcast together, read the official game manual, and capture immediate first impressions.",
+    "description": "The entire engineering, software, and strategy team watches the game reveal live. Immediately afterward, sub-teams divide the rulebook to ensure no critical scoring mechanics, field dimensions, or robot constraints are missed.",
+    "activities": [
+      "Watch the game animation and field walkthrough together",
+      "Split the game manual by section (scoring, penalties, sizing, electronics)",
+      "Measure field element CAD models and critical clearances"
+    ],
+    "outputs": [
+      "Annotated rulebook highlights and penalty watchlist",
+      "Initial field dimension & obstacle cheat-sheet",
+      "All-hands kickoff alignment"
+    ],
+    "next": "Leads into → Game Analysis"
+  },
+  "game_analysis": {
+    "phase": "Phase 1 • Kickoff",
+    "title": "Game Analysis",
+    "summary": "Break down point economics, cycle times, match flow, and bottlenecks to understand what wins matches.",
+    "description": "Before proposing robot mechanisms, we model the game mathematically. By evaluating point values per second, gamepiece scarcity, and endgame thresholds, we identify the highest-leverage ways to score and prevent opponent points.",
+    "activities": [
+      "Calculate points-per-second for every scoring location",
+      "Analyze autonomous vs. teleop vs. endgame point distribution",
+      "Identify choke points, defense zones, and cycle paths"
+    ],
+    "outputs": [
+      "Match scoring breakdown & target score sheet",
+      "Cycle-time budget per gamepiece",
+      "Splits into Strategy and Free Prototyping tracks"
+    ],
+    "next": "Splits into → Strategy & Prototyping (Free)"
+  },
+  "strategy": {
+    "phase": "Phase 2 • Definition Track",
+    "title": "Strategy",
+    "summary": "Define the match archetypes our robot must execute in qualifications, playoffs, and alliance pairings.",
+    "description": "Using the numbers from Game Analysis, we choose our competitive identity—deciding which tasks we must master, which tasks are secondary, and what we intentionally will not build so our robot stays fast and reliable.",
+    "activities": [
+      "Define primary, secondary, and 'do-not-do' robot roles",
+      "Map autonomous routines and teleop scoring loops",
+      "Evaluate alliance synergy and defensive resilience"
+    ],
+    "outputs": [
+      "Prioritized robot capabilities list (Must / Should / Won't)",
+      "Target cycle-time and capacity goals",
+      "Feeds directly into Requirements"
+    ],
+    "next": "Feeds into → Requirements"
+  },
+  "requirements": {
+    "phase": "Phase 2 • Definition Track",
+    "title": "Requirements",
+    "summary": "Translate strategic goals into concrete, measurable engineering specs (speed, capacity, geometry, mass).",
+    "description": "Strategy tells us what to achieve; Requirements define the exact engineering numbers needed to achieve it. These parameters guide subsystem sizing—like drivetrain speed, intake roller ratio, ball capacity, and shooter recovery time.",
+    "activities": [
+      "Set quantitative targets (m/s drive speed, intake speed ratio, salvo time)",
+      "Lock maximum frame perimeter, height limits, and weight budget",
+      "Define packaging envelopes and center-of-gravity targets"
+    ],
+    "outputs": [
+      "Subsystem Engineering Specification Sheet",
+      "Weight & power budget allocation",
+      "Gate criteria for Prototyping (Strategy)"
+    ],
+    "next": "Converges into → Prototyping (Strategy)"
+  },
+  "prototyping_free": {
+    "phase": "Phase 2 • Exploration Track",
+    "title": "Prototyping (Free)",
+    "summary": "Rapid, low-cost cardboard, wood, and 80/20 experiments to explore how gamepieces behave physically.",
+    "description": "Running in parallel with Strategy, Free Prototyping encourages hands-on experimentation without over-constraining ideas. Builders test roller grip, compression, shooting angles, and gamepiece friction to discover what works in the real world.",
+    "activities": [
+      "Build quick wooden/extrusion test rigs for gamepiece interaction",
+      "Experiment with wheel durometers, compression, and surface speeds",
+      "Record high-speed video of intake and launch behavior"
+    ],
+    "outputs": [
+      "Empirical rules of thumb (compression, RPM, surface speed)",
+      "Working proof-of-concept mechanism videos",
+      "Eliminates dead-end ideas early"
+    ],
+    "next": "Converges into → Prototyping (Strategy)"
+  },
+  "prototyping_strategy": {
+    "phase": "Phase 3 • Convergence",
+    "title": "Prototyping (Strategy)",
+    "summary": "Refine promising prototypes against our exact Requirements and cycle-time targets.",
+    "description": "Here the two parallel branches merge. Prototypes are modified and instrumented to prove they can actually meet the quantitative Requirements (e.g., shooting a 4-ball salvo within target milliseconds, intaking from any orientation).",
+    "activities": [
+      "Adapt top prototypes to match robot packaging envelopes",
+      "Measure throughput, jams, recovery time, and repeatability",
+      "Test subsystem handoffs (Intake → Feeder → Shooter)"
+    ],
+    "outputs": [
+      "Validated subsystem performance metrics",
+      "Known motor, gear ratio, and geometry parameters",
+      "Ready for Concept Choice"
+    ],
+    "next": "Feeds into → Concept Choice"
+  },
+  "concept_choice": {
+    "phase": "Phase 3 • Convergence",
+    "title": "Concept Choice",
+    "summary": "Evaluate candidate robot architectures in a weighted decision matrix and freeze the full-robot concept.",
+    "description": "We compare complete robot concepts side-by-side against our Requirements, complexity risk, build time, and maintainability. Once selected, the overall subsystem layout is locked so CAD design can begin cleanly.",
+    "activities": [
+      "Score concepts against Requirements using a weighted matrix",
+      "Check full-robot packaging, weight distribution, and wiring paths",
+      "Identify high-risk assemblies that need early CAD priority"
+    ],
+    "outputs": [
+      "Frozen Robot Architecture & Layout Sketch",
+      "Master subsystem interface & packaging boundaries",
+      "Enters the iterative Build-Test-Verify cycle"
+    ],
+    "next": "Enters → Main Engineering Cycle (Design)"
+  },
+  "design": {
+    "phase": "Phase 4 • Engineering Cycle",
+    "title": "Design",
+    "summary": "Detailed 3D CAD modeling, kinematics verification, fastener/bearing selection, and manufacturing drawings.",
+    "description": "Engineers turn the chosen concept into a complete, interference-free 3D CAD assembly. Every shaft, belt, gearbox, sensor mount, and wire run is modeled before releasing parts to fabrication.",
+    "activities": [
+      "Model full-robot master CAD with subsystem skeleton geometry",
+      "Verify motion envelopes, chain/belt center distances, and tolerances",
+      "Generate BOMs, CAM toolpaths, DXFs, and 3D-print files"
+    ],
+    "outputs": [
+      "Released subsystem CAD & Bill of Materials (BOM)",
+      "CNC router / laser / 3D printer fabrication packets",
+      "Tightly coupled with Manufacturing"
+    ],
+    "next": "Cycle step → Manufacturing (or iterate via Design ↔ Mfg loop)"
+  },
+  "manufacturing": {
+    "phase": "Phase 4 • Engineering Cycle",
+    "title": "Manufacturing",
+    "summary": "CNC machining, laser cutting, 3D printing, and sourcing COTS components to produce robot parts.",
+    "description": "Fabrication turns released CAD into physical hardware. Machinists and designers collaborate closely (the Design ↔ Manufacturing loop) to optimize part tolerances, fixturing, and manufacturability.",
+    "activities": [
+      "Machine aluminum plates, shafts, and gussets on CNC/lathe",
+      "3D print custom rollers, sensor brackets, and wire guides",
+      "Organize hardware kits per subsystem for fast assembly"
+    ],
+    "outputs": [
+      "Finished, deburred, and labeled subsystem part kits",
+      "DFM feedback folded back into CAD revisions",
+      "Hands off directly to Build"
+    ],
+    "next": "Cycle step → Build"
+  },
+  "build": {
+    "phase": "Phase 4 • Engineering Cycle",
+    "title": "Build",
+    "summary": "Mechanical assembly, drivetrain/subsystem integration, pneumatics, and clean electronics wiring.",
+    "description": "Subsystems are assembled on the bench, mounted to the chassis, and wired with full CAN, power, and sensor harnesses. Serviceability and thread-locking discipline are verified at every step.",
+    "activities": [
+      "Assemble gearboxes, rollers, and structural frames",
+      "Integrate subsystems onto the chassis and check alignments",
+      "Route power, CAN bus, and sensor wiring with strain relief"
+    ],
+    "outputs": [
+      "Mechanically complete & powered robot",
+      "Verified electrical continuity and breaker/fuse protection",
+      "Hands off to Program"
+    ],
+    "next": "Cycle step → Program"
+  },
+  "program": {
+    "phase": "Phase 4 • Engineering Cycle",
+    "title": "Program",
+    "summary": "Write subsystem control loops, state machines, vision alignment, and autonomous routines.",
+    "description": "Software brings the hardware to life—configuring motor controllers, tuning PID/feedforward loops, building automated intake-to-shooter state machines, and developing multi-piece autonomous paths.",
+    "activities": [
+      "Configure motor inversions, current limits, and encoder offsets",
+      "Tune flywheel RPM control, turret/hood angles, and odometry",
+      "Develop automated scoring sequences and autonomous routines"
+    ],
+    "outputs": [
+      "Deployable robot code with telemetry & diagnostics",
+      "Tuned subsystem setpoints and state transitions",
+      "Hands off to Test"
+    ],
+    "next": "Cycle step → Test (or iterate via Program ↔ Test loop)"
+  },
+  "test": {
+    "phase": "Phase 4 • Engineering Cycle",
+    "title": "Test",
+    "summary": "On-field driver practice, stress testing, cycle-time logging, and edge-case debugging.",
+    "description": "We push the robot under realistic match conditions—testing full-speed intakes, rapid salvos, battery voltage sag, and defensive impacts. Software and controls are rapidly refined using the Program ↔ Test loop.",
+    "activities": [
+      "Run timed cycle drills and full autonomous match simulations",
+      "Log motor currents, flywheel recovery times, and shot accuracy",
+      "Identify mechanical wear points or software edge cases"
+    ],
+    "outputs": [
+      "Telemetry logs, cycle-time measurements, and bug/fix list",
+      "Driver feedback on ergonomics and automation responsiveness",
+      "Hands off to Verify"
+    ],
+    "next": "Cycle step → Verify"
+  },
+  "verify": {
+    "phase": "Phase 4 • Engineering Cycle",
+    "title": "Verify",
+    "summary": "Audit real-world robot performance against our Requirements and inspection rules before competition.",
+    "description": "Verify closes the engineering loop by comparing actual test data against the Requirements defined in Phase 2. Any gap triggers a targeted next iteration back through Design → Manufacturing → Build.",
+    "activities": [
+      "Check measured speed, capacity, and salvo times vs. Requirements",
+      "Perform full robot rules & weight/perimeter compliance inspection",
+      "Prioritize reliability upgrades for the next design iteration"
+    ],
+    "outputs": [
+      "Signed-off Requirements Verification Matrix",
+      "Competition-ready checklist & spare-parts list",
+      "Feeds improvements back into Design"
+    ],
+    "next": "Loops back to → Design for next iteration"
+  },
+  "loop_design_mfg": {
+    "phase": "Fast Iteration Loop",
+    "title": "Design ↔ Manufacturing Loop",
+    "summary": "Rapid CAD-to-fabrication feedback loop to optimize tolerances, machinability, and part strength.",
+    "description": "Instead of waiting for a full robot build to catch fabrication issues, engineers and machinists iterate immediately between CAD and the shop floor—refining CAM setups, hole tolerances, and 3D-print fitment in hours.",
+    "activities": [
+      "Test-fit critical bearing bores, shafts, and 3D-printed mounts",
+      "Adjust CAD clearances based on real machine kerf and deflection",
+      "Re-cut or re-print revised parts before full assembly"
+    ],
+    "outputs": [
+      "Production-ready parts that assemble without modification",
+      "Updated master CAD matching physical hardware"
+    ],
+    "next": "Accelerates → Design & Manufacturing"
+  },
+  "loop_prog_test": {
+    "phase": "Fast Iteration Loop",
+    "title": "Program ↔ Test Loop",
+    "summary": "High-speed field tuning loop refining PID gains, shooter tables, and autonomous paths in real time.",
+    "description": "On the practice field, programmers and drivers iterate continuously—adjusting flywheel RPM lookup tables, intake handoff delays, and autonomous trajectories directly from live telemetry logs.",
+    "activities": [
+      "Sweep shooter RPM and launch angles across field distances",
+      "Trim feeder recovery delays to maximize salvo fire rate",
+      "Refine autonomous path tolerances across battery states"
+    ],
+    "outputs": [
+      "Locked-in lookup tables and automated scoring sequences",
+      "Repeatable autonomous routines ready for Verify"
+    ],
+    "next": "Accelerates → Program & Test"
+  }
+}
