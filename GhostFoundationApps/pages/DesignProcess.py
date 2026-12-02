@@ -7,20 +7,36 @@ require_login("GhostApps.py")
 st.markdown(
     """
     <style>
-    /* Prevent outer page scrolling */
+    /* Keep entire page non-scrollable and locked to viewport */
+    html, body,
     [data-testid="stAppViewContainer"],
     section[data-testid="stMain"],
     .block-container {
         overflow: hidden !important;
+        height: 100vh !important;
         max-height: 100vh !important;
     }
 
-    /* Trim padding so the graph gets maximum height */
+    /* Keep Streamlit header transparent so Deploy stays visible */
+    header[data-testid="stHeader"] {
+        background: transparent !important;
+    }
+
+    /* Trim padding so the graph gets maximum height and reaches top/bottom edges */
     .block-container {
-        padding-top: 0.75rem !important;
-        padding-bottom: 0.5rem !important;
-        padding-left: 1.25rem !important;
-        padding-right: 1.25rem !important;
+        padding-top: 0rem !important;
+        padding-bottom: 0rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    /* Make iframe fill the non-scrollable viewport */
+    [data-testid="stIFrame"],
+    [data-testid="stIFrame"] > iframe {
+        display: block !important;
+        width: 100% !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
     }
 
     /* Make title compact if you keep one above the graph */
@@ -43,7 +59,6 @@ with st.sidebar:
         "• **Click** any node to open a pop-up window with full activities and deliverables."
     )
 
-# Your main DesignProcess diagram / content goes below
 # ==========================================
 # PROCESS NODES & LOOP DATA
 # ==========================================
@@ -57,14 +72,14 @@ NODES = [
         "activities": [
             "Watch official game animation and field walkthrough",
             "Extract exact field and target dimensions into CAD reference",
-            "Flag critical robot size, weight, and extension rules"
+            "Flag critical robot size, weight, and extension rules",
         ],
         "outputs": [
             "Annotated Game Manual & Rule Summary",
             "Master Field Reference Dimensions",
-            "Initial Kickoff Brainstorm Notes"
+            "Initial Kickoff Brainstorm Notes",
         ],
-        "next": "Game Analysis"
+        "next": "Game Analysis",
     },
     {
         "id": "analysis",
@@ -75,14 +90,14 @@ NODES = [
         "activities": [
             "Calculate maximum theoretical points per match phase",
             "Analyze field traffic patterns and defensive choke points",
-            "Benchmark realistic cycle times for scoring and traversal"
+            "Benchmark realistic cycle times for scoring and traversal",
         ],
         "outputs": [
             "Match Point Economy Breakdown",
             "Cycle-Time Sensitivity Model",
-            "Parallel Split: Strategy & Free Prototyping"
+            "Parallel Split: Strategy & Free Prototyping",
         ],
-        "next": "Strategy & Prototyping (Free)"
+        "next": "Strategy & Prototyping (Free)",
     },
     {
         "id": "strategy",
@@ -93,14 +108,14 @@ NODES = [
         "activities": [
             "Define Auto, Teleop, and Endgame match scripts",
             "Prioritize capabilities into Must-Have vs. Won't-Do",
-            "Align drivetrain speed and intake capacity with match plan"
+            "Align drivetrain speed and intake capacity with match plan",
         ],
         "outputs": [
             "Season Match Strategy Brief",
             "Prioritized Capability Tier List",
-            "Target Match Score & Cycle Goals"
+            "Target Match Score & Cycle Goals",
         ],
-        "next": "Requirements"
+        "next": "Requirements",
     },
     {
         "id": "requirements",
@@ -111,14 +126,14 @@ NODES = [
         "activities": [
             "Set exact target milliseconds for intake, indexing, and shot recovery",
             "Allocate weight, battery, and volume budgets per subsystem",
-            "Define worst-case field tolerance and reliability thresholds"
+            "Define worst-case field tolerance and reliability thresholds",
         ],
         "outputs": [
             "Quantitative Robot Requirements Matrix",
             "Subsystem Weight & Space Budgets",
-            "Pass/Fail Benchmark Criteria"
+            "Pass/Fail Benchmark Criteria",
         ],
-        "next": "Prototyping (Strategy)"
+        "next": "Prototyping (Strategy)",
     },
     {
         "id": "proto_free",
@@ -129,14 +144,14 @@ NODES = [
         "activities": [
             "Build fast, low-cost test rigs for intakes and launchers",
             "Test different wheel durometers, compressions, and geometries",
-            "Discover unexpected gamepiece behaviors early"
+            "Discover unexpected gamepiece behaviors early",
         ],
         "outputs": [
             "Working Proof-of-Concept Test Rigs",
             "Empirical Friction & Compression Observations",
-            "Eliminated Dead-End Concepts"
+            "Eliminated Dead-End Concepts",
         ],
-        "next": "Prototyping (Strategy)"
+        "next": "Prototyping (Strategy)",
     },
     {
         "id": "proto_strategy",
@@ -147,14 +162,14 @@ NODES = [
         "activities": [
             "Adapt top prototypes to match robot packaging envelopes",
             "Measure throughput, jams, recovery time, and repeatability",
-            "Test subsystem handoffs (Intake -> Feeder -> Shooter)"
+            "Test subsystem handoffs (Intake -> Feeder -> Shooter)",
         ],
         "outputs": [
             "Validated subsystem performance metrics",
             "Known motor, gear ratio, and geometry parameters",
-            "Ready for Concept Choice"
+            "Ready for Concept Choice",
         ],
-        "next": "Concept Choice"
+        "next": "Concept Choice",
     },
     {
         "id": "concept",
@@ -165,14 +180,14 @@ NODES = [
         "activities": [
             "Score candidate mechanisms on reliability, speed, and serviceability",
             "Finalize 2D/3D master packaging skeleton and pivot points",
-            "Conduct team-wide architecture sign-off"
+            "Conduct team-wide architecture sign-off",
         ],
         "outputs": [
             "Locked Robot Architecture & Subsystem Selection",
             "Master Skeleton Geometry & Datum Planes",
-            "Entry into Iterative Engineering Loop"
+            "Entry into Iterative Engineering Loop",
         ],
-        "next": "Design (Iterative Loop)"
+        "next": "Design (Iterative Loop)",
     },
     {
         "id": "design",
@@ -183,14 +198,14 @@ NODES = [
         "activities": [
             "Model parametric assemblies with standardized fasteners and bearings",
             "Run full-motion interference and service-access checks",
-            "Generate DXF, STEP, and 3D-print manufacturing packets"
+            "Generate DXF, STEP, and 3D-print manufacturing packets",
         ],
         "outputs": [
             "Released Production CAD & BOM",
             "CAM & 3D-Print Fabrication Files",
-            "Feeds into Manufacturing (and sub-loop with Verify)"
+            "Feeds into Manufacturing (and sub-loop with Verify)",
         ],
-        "next": "Manufacturing"
+        "next": "Manufacturing",
     },
     {
         "id": "manufacturing",
@@ -201,14 +216,14 @@ NODES = [
         "activities": [
             "CNC machine structural plates and polycarbonate panels",
             "3D print custom rollers, shrouds, and sensor mounts",
-            "Cut, face, and tap shafts, spacers, and extrusion"
+            "Cut, face, and tap shafts, spacers, and extrusion",
         ],
         "outputs": [
             "Completed Part Kits per Subsystem",
             "Inspected Critical Tolerances & Bore Fits",
-            "Spare Parts Inventory"
+            "Spare Parts Inventory",
         ],
-        "next": "Build"
+        "next": "Build",
     },
     {
         "id": "build",
@@ -219,14 +234,14 @@ NODES = [
         "activities": [
             "Assemble gearboxes, intakes, and turrets with threadlocker",
             "Route CAN bus, power distribution, and sensor harnesses",
-            "Verify frame squareness, weight, and center of gravity"
+            "Verify frame squareness, weight, and center of gravity",
         ],
         "outputs": [
             "Integrated, Competition-Ready Physical Robot",
             "CAN ID & Port Wiring Map",
-            "Passed Electrical & Mechanical Safety Check"
+            "Passed Electrical & Mechanical Safety Check",
         ],
-        "next": "Program"
+        "next": "Program",
     },
     {
         "id": "program",
@@ -237,14 +252,14 @@ NODES = [
         "activities": [
             "Characterize drivetrains, flywheels, and hood actuators",
             "Implement vision pose estimation and auto-aiming pipelines",
-            "Build multi-piece autonomous routines and state machines"
+            "Build multi-piece autonomous routines and state machines",
         ],
         "outputs": [
             "Tuned Closed-Loop Subsystem Controllers",
             "Automated Scoring & Autonomous Routines",
-            "Feeds into Test (and sub-loop with Test)"
+            "Feeds into Test (and sub-loop with Test)",
         ],
-        "next": "Test"
+        "next": "Test",
     },
     {
         "id": "test",
@@ -255,14 +270,14 @@ NODES = [
         "activities": [
             "Run timed full-match simulations and rapid cycle drills",
             "Log telemetry for shot accuracy, current spikes, and recovery",
-            "Stress-test failure recovery and pit turnaround procedures"
+            "Stress-test failure recovery and pit turnaround procedures",
         ],
         "outputs": [
             "Empirical Cycle-Time & Accuracy Telemetry",
             "Prioritized Bug & Mechanical Wear Log",
-            "Feedback into Program & Verify"
+            "Feedback into Program & Verify",
         ],
-        "next": "Verify"
+        "next": "Verify",
     },
     {
         "id": "verify",
@@ -273,14 +288,14 @@ NODES = [
         "activities": [
             "Verify every Requirement metric (cycle time, accuracy, weight)",
             "Approve competition readiness or scope V2 CAD upgrades",
-            "Close the loop back into Design for continuous improvement"
+            "Close the loop back into Design for continuous improvement",
         ],
         "outputs": [
             "Signed-Off Requirements Verification Checklist",
             "Targeted V2 Design Revision Scope",
-            "Feeds back into Design"
+            "Feeds back into Design",
         ],
-        "next": "Design"
+        "next": "Design",
     },
     {
         "id": "loop_design_verify",
@@ -291,14 +306,14 @@ NODES = [
         "activities": [
             "Compare measured geometry & performance against Requirements",
             "Update parametric CAD tolerances, clearances, and kinematics",
-            "Re-verify interference and weight budgets prior to release"
+            "Re-verify interference and weight budgets prior to release",
         ],
         "outputs": [
             "Verified CAD Revision",
             "Updated Tolerance & Clearance Sign-Off",
-            "Reduced Manufacturing Rework"
+            "Reduced Manufacturing Rework",
         ],
-        "next": "Manufacturing"
+        "next": "Manufacturing",
     },
     {
         "id": "loop_program_test",
@@ -309,15 +324,15 @@ NODES = [
         "activities": [
             "Adjust feedforward, PID, and trajectory lookup tables",
             "Re-test shot consistency and auto path accuracy immediately",
-            "Log edge-case sensor noise and recovery behaviors"
+            "Log edge-case sensor noise and recovery behaviors",
         ],
         "outputs": [
             "Competition-Tuned Constants & Lookup Tables",
             "Validated Autonomous Paths",
-            "Ready for Full-System Verify"
+            "Ready for Full-System Verify",
         ],
-        "next": "Verify"
-    }
+        "next": "Verify",
+    },
 ]
 
 nodes_json = json.dumps(NODES)
@@ -343,18 +358,40 @@ html_diagram = f"""
   }}
   #stage {{
     position: relative;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     background: transparent;
+    overflow: visible;
   }}
+
+  /* Full-bleed vertical lines synced to viewport edges */
+  .edge-line-bottom {{
+    position: fixed;
+    bottom: 0;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.62);
+    pointer-events: none;
+    z-index: 2;
+  }}
+  .edge-line-top {{
+    position: fixed;
+    top: 0;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.62);
+    pointer-events: none;
+    z-index: 2;
+  }}
+
   svg#flowchart {{
+    position: relative;
+    z-index: 3;
     width: 100%;
     height: 100%;
-    max-width: 1120px;
-    max-height: 98vh;
+    max-width: 100%;
+    max-height: 100%;
     user-select: none;
   }}
 
@@ -371,6 +408,12 @@ html_diagram = f"""
     font-weight: 700;
     fill: #FFFFFF;
     letter-spacing: -0.01em;
+  }}
+  .section-tag {{
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    fill: rgba(255, 255, 255, 0.42);
   }}
 
   /* Sub-loop interactive rings */
@@ -429,14 +472,16 @@ html_diagram = f"""
     background: rgba(0, 0, 0, 0.72);
     backdrop-filter: blur(4px);
     display: none;
-    align-items: center;
+    align-items: flex-start !important;
     justify-content: center;
     z-index: 100;
-    padding: 20px;
+    padding: 24px 20px 20px 20px;
   }}
   #modal-card {{
     width: 100%;
     max-width: 680px;
+    margin-top: 175px;
+    transform: translateY(-40px);
     background: #111111;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 16px;
@@ -530,55 +575,60 @@ html_diagram = f"""
 </head>
 <body>
 <div id="stage">
-  <svg id="flowchart" viewBox="0 0 920 820" xmlns="http://www.w3.org/2000/svg">
+  <div id="line-concept-bottom" class="edge-line-bottom"></div>
+  <div id="line-loop-top" class="edge-line-top"></div>
+
+  <svg id="flowchart" viewBox="0 0 1280 540" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <marker id="arrow" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="rgba(255, 255, 255, 0.55)" />
-      </marker>
-      <marker id="arrow-bright" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
-        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="rgba(255, 255, 255, 0.85)" />
+      <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+        <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="rgba(255, 255, 255, 0.72)" />
       </marker>
     </defs>
 
+    <!-- Section Headers shifted left to clear the vertical lines -->
+    <text x="115" y="24" text-anchor="middle" class="section-tag">DISCOVERY &amp; ARCHITECTURE</text>
+    <text x="720" y="24" text-anchor="middle" class="section-tag">ITERATIVE EXECUTION LOOP</text>
+    <line x1="565" y1="-100" x2="565" y2="512" stroke="rgba(255, 255, 255, 0.12)" stroke-dasharray="4,5" stroke-width="1.2" />
+
     <!-- ========================================== -->
-    <!-- CONNECTOR ARROWS                           -->
+    <!-- CONNECTOR ARROWS (LEFT SIDE + TOP ENTRY)   -->
     <!-- ========================================== -->
-    <g stroke="rgba(255, 255, 255, 0.52)" stroke-width="2" fill="none">
+    <g stroke="rgba(255, 255, 255, 0.62)" stroke-width="2" fill="none">
       <!-- Game Video Launch -> Game Analysis -->
-      <line x1="460" y1="54" x2="460" y2="86" marker-end="url(#arrow)" />
+      <line x1="295" y1="68" x2="295" y2="96" marker-end="url(#arrow)" />
 
       <!-- Game Analysis -> Strategy (left branch) -->
-      <path d="M 392 114 L 315 114 L 315 144" marker-end="url(#arrow)" />
+      <path d="M 227 118 L 155 118 L 155 146" marker-end="url(#arrow)" />
 
       <!-- Game Analysis -> Prototyping (Free) (right branch) -->
-      <path d="M 528 114 L 620 114 L 620 144" marker-end="url(#arrow)" />
+      <path d="M 363 118 L 455 118 L 455 146" marker-end="url(#arrow)" />
 
       <!-- Strategy -> Requirements -->
-      <line x1="315" y1="186" x2="315" y2="216" marker-end="url(#arrow)" />
+      <line x1="155" y1="184" x2="155" y2="216" marker-end="url(#arrow)" />
 
       <!-- Requirements -> Prototyping (Strategy) -->
-      <path d="M 315 262 L 315 312 L 372 312" marker-end="url(#arrow)" />
+      <path d="M 155 258 L 155 316 L 210 316" marker-end="url(#arrow)" />
 
       <!-- Prototyping (Free) -> Prototyping (Strategy) -->
-      <path d="M 620 192 L 620 312 L 548 312" marker-end="url(#arrow)" />
+      <path d="M 455 184 L 455 316 L 392 316" marker-end="url(#arrow)" />
 
       <!-- Prototyping (Strategy) -> Concept Choice -->
-      <line x1="460" y1="334" x2="460" y2="366" marker-end="url(#arrow)" />
+      <line x1="295" y1="338" x2="295" y2="376" marker-end="url(#arrow)" />
 
-      <!-- Concept Choice -> Top of Iterative Loop -->
-      <line x1="460" y1="412" x2="460" y2="444" marker-end="url(#arrow)" />
+      <!-- Short arrow stub ending cleanly above the top of the circle -->
+      <line x1="955" y1="44" x2="955" y2="52" marker-end="url(#arrow)" />
     </g>
 
     <!-- ========================================== -->
-    <!-- MAIN ITERATIVE CIRCLE (DESIGN -> VERIFY)   -->
+    <!-- MAIN ITERATIVE CIRCLE (MIDPOINT AT y=205)  -->
     <!-- ========================================== -->
     <g>
-      <circle cx="460" cy="605" r="152" fill="none" stroke="rgba(255, 255, 255, 0.35)" stroke-width="2.2" />
+      <circle cx="955" cy="205" r="145" fill="none" stroke="rgba(255, 255, 255, 0.35)" stroke-width="2.2" />
       <!-- Cardinal clockwise directional arrowheads on main ring -->
-      <polygon points="466,453 456,447.5 456,458.5" fill="rgba(255, 255, 255, 0.78)" />
-      <polygon points="612,611 606.5,601 617.5,601" fill="rgba(255, 255, 255, 0.78)" />
-      <polygon points="454,757 464,751.5 464,762.5" fill="rgba(255, 255, 255, 0.78)" />
-      <polygon points="308,599 302.5,609 313.5,609" fill="rgba(255, 255, 255, 0.78)" />
+      <polygon points="966,60.3 956,55.5 956,66.5" fill="rgba(255, 255, 255, 0.78)" />
+      <polygon points="1100,211 1094.5,201 1105.5,201" fill="rgba(255, 255, 255, 0.78)" />
+      <polygon points="949,350 959,344.5 959,355.5" fill="rgba(255, 255, 255, 0.78)" />
+      <polygon points="810,199 804.5,209 815.5,209" fill="rgba(255, 255, 255, 0.78)" />
     </g>
 
     <!-- ========================================== -->
@@ -586,24 +636,23 @@ html_diagram = f"""
     <!-- ========================================== -->
     <!-- Top-Right Sub-loop (Design <-> Verify) -->
     <g class="subloop-group" data-node="loop_design_verify">
-      <circle cx="578" cy="508" r="34" fill="rgba(255,255,255,0.01)" stroke="rgba(255, 255, 255, 0.85)" stroke-width="2" />
-      <polygon points="0,-5.5 11,0 0,5.5" fill="#FFFFFF" transform="translate(551.9, 529.9) rotate(-130)" />
+      <circle cx="1064" cy="115" r="30" fill="rgba(255,255,255,0.01)" stroke="rgba(255, 255, 255, 0.85)" stroke-width="2" />
+      <polygon points="0,-5 10,0 0,5" fill="#FFFFFF" transform="translate(1041.0, 134.3) rotate(-130)" />
     </g>
 
     <!-- Bottom-Left Sub-loop (Program <-> Test) -->
     <g class="subloop-group" data-node="loop_program_test">
-      <circle cx="342" cy="702" r="34" fill="rgba(255,255,255,0.01)" stroke="rgba(255, 255, 255, 0.85)" stroke-width="2" />
-      <polygon points="0,-5.5 11,0 0,5.5" fill="#FFFFFF" transform="translate(368.1, 680.1) rotate(50)" />
+      <circle cx="846" cy="295" r="30" fill="rgba(255,255,255,0.01)" stroke="rgba(255, 255, 255, 0.85)" stroke-width="2" />
+      <polygon points="0,-5 10,0 0,5" fill="#FFFFFF" transform="translate(869.0, 275.7) rotate(50)" />
     </g>
 
     <!-- ========================================== -->
-    <!-- TOP LINEAR & BRANCHING NODES               -->
+    <!-- LEFT BRANCHING & ARCHITECTURE NODES        -->
     <!-- ========================================== -->
 
     <!-- 1. Game Video Launch -->
-    <g class="node-group" data-node="launch" transform="translate(378, 22)">
+    <g class="node-group" data-node="launch" transform="translate(213, 38)">
       <rect x="-8" y="-6" width="180" height="34" rx="8" fill="transparent" />
-      <!-- Rocket Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2 C15 6 16 11 16 16 L8 16 C8 11 9 6 12 2 Z" />
         <path d="M8 13 L5 17 L8 17" />
@@ -615,9 +664,8 @@ html_diagram = f"""
     </g>
 
     <!-- 2. Game Analysis -->
-    <g class="node-group" data-node="analysis" transform="translate(394, 92)">
+    <g class="node-group" data-node="analysis" transform="translate(229, 100)">
       <rect x="-8" y="-6" width="152" height="34" rx="8" fill="transparent" />
-      <!-- Sliders/Analysis Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round">
         <line x1="6" y1="3" x2="6" y2="19" />
         <line x1="11" y1="3" x2="11" y2="19" />
@@ -631,9 +679,8 @@ html_diagram = f"""
     </g>
 
     <!-- 3. Strategy -->
-    <g class="node-group" data-node="strategy" transform="translate(268, 152)">
+    <g class="node-group" data-node="strategy" transform="translate(108, 152)">
       <rect x="-8" y="-6" width="108" height="34" rx="8" fill="transparent" />
-      <!-- Document + Play/Pencil Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="4" y="3" width="11" height="16" rx="1.5" />
         <line x1="7" y1="7" x2="12" y2="7" />
@@ -645,9 +692,8 @@ html_diagram = f"""
     </g>
 
     <!-- 4. Requirements -->
-    <g class="node-group" data-node="requirements" transform="translate(256, 226)">
+    <g class="node-group" data-node="requirements" transform="translate(96, 224)">
       <rect x="-8" y="-6" width="134" height="34" rx="8" fill="transparent" />
-      <!-- Checklist + Hex Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="10" height="16" rx="1.5" />
         <polyline points="5.5,8 7,9.5 10,6.5" />
@@ -658,9 +704,8 @@ html_diagram = f"""
     </g>
 
     <!-- 5. Prototyping (Free) -->
-    <g class="node-group" data-node="proto_free" transform="translate(546, 152)">
+    <g class="node-group" data-node="proto_free" transform="translate(381, 152)">
       <rect x="-8" y="-6" width="166" height="34" rx="8" fill="transparent" />
-      <!-- Cloud/Brainstorm Lightning Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 14 H16 A3.5 3.5 0 0 0 16 7 A4.5 4.5 0 0 0 7.5 6 A3.5 3.5 0 0 0 6 14 Z" />
         <polyline points="11.5,6.5 9.5,10 12,10 10.5,13.5" />
@@ -672,9 +717,8 @@ html_diagram = f"""
     </g>
 
     <!-- 6. Prototyping (Strategy) -->
-    <g class="node-group" data-node="proto_strategy" transform="translate(376, 300)">
+    <g class="node-group" data-node="proto_strategy" transform="translate(212, 304)">
       <rect x="-8" y="-6" width="184" height="34" rx="8" fill="transparent" />
-      <!-- Bar / Ramp Metrics Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="4" y="4" width="4" height="14" rx="0.8" />
         <polygon points="11,18 19,18 19,7" />
@@ -683,9 +727,8 @@ html_diagram = f"""
     </g>
 
     <!-- 7. Concept Choice -->
-    <g class="node-group" data-node="concept" transform="translate(394, 376)">
+    <g class="node-group" data-node="concept" transform="translate(229, 384)">
       <rect x="-8" y="-6" width="146" height="34" rx="8" fill="transparent" />
-      <!-- Cube / Architecture Choice Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="13,3 18,6 18,12 13,15 8,12 8,6" />
         <path d="M4 11 V18 H18 V15" />
@@ -699,9 +742,8 @@ html_diagram = f"""
     <!-- ========================================== -->
 
     <!-- 8. Design (Top Right) -->
-    <g class="node-group" data-node="design" transform="translate(625, 492)">
+    <g class="node-group" data-node="design" transform="translate(1108, 102)">
       <rect x="-8" y="-6" width="94" height="34" rx="8" fill="transparent" />
-      <!-- CAD Laptop/Screen Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="4" y="4" width="14" height="10" rx="1.2" />
         <circle cx="11" cy="9" r="2.3" />
@@ -711,9 +753,8 @@ html_diagram = f"""
     </g>
 
     <!-- 9. Manufacturing (Middle Right) -->
-    <g class="node-group" data-node="manufacturing" transform="translate(642, 594)">
+    <g class="node-group" data-node="manufacturing" transform="translate(1124, 196)">
       <rect x="-8" y="-6" width="142" height="34" rx="8" fill="transparent" />
-      <!-- CNC / Tooling Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 12 L11 6 L16 12 V18 H6 Z" />
         <line x1="11" y1="3" x2="11" y2="6" />
@@ -724,9 +765,8 @@ html_diagram = f"""
     </g>
 
     <!-- 10. Build (Bottom Right) -->
-    <g class="node-group" data-node="build" transform="translate(625, 696)">
+    <g class="node-group" data-node="build" transform="translate(1108, 290)">
       <rect x="-8" y="-6" width="84" height="34" rx="8" fill="transparent" />
-      <!-- 3D Assembly Cubes Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="13,9 18,12 18,17 13,20 8,17 8,12" />
         <polyline points="8,12 13,15 18,12" />
@@ -737,9 +777,8 @@ html_diagram = f"""
     </g>
 
     <!-- 11. Program (Bottom Left) -->
-    <g class="node-group" data-node="program" transform="translate(205, 696)">
+    <g class="node-group" data-node="program" transform="translate(708, 290)">
       <rect x="-8" y="-6" width="106" height="34" rx="8" fill="transparent" />
-      <!-- Controller / Telemetry Node Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="5" width="12" height="10" rx="1.5" />
         <circle cx="9" cy="10" r="2" />
@@ -750,9 +789,8 @@ html_diagram = f"""
     </g>
 
     <!-- 12. Test (Middle Left) -->
-    <g class="node-group" data-node="test" transform="translate(194, 594)">
+    <g class="node-group" data-node="test" transform="translate(698, 196)">
       <rect x="-8" y="-6" width="82" height="34" rx="8" fill="transparent" />
-      <!-- Linked Hexagons Test Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="9,4 14,7 14,13 9,16 4,13 4,7" />
         <polygon points="16,11 20,13.2 20,17.8 16,20 12,17.8 12,13.2" />
@@ -761,9 +799,8 @@ html_diagram = f"""
     </g>
 
     <!-- 13. Verify (Top Left) -->
-    <g class="node-group" data-node="verify" transform="translate(220, 492)">
+    <g class="node-group" data-node="verify" transform="translate(722, 102)">
       <rect x="-8" y="-6" width="88" height="34" rx="8" fill="transparent" />
-      <!-- 4-Block Verification Matrix Icon -->
       <g stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <rect x="4" y="4" width="6" height="6" rx="1" />
         <rect x="13" y="4" width="6" height="6" rx="1" />
@@ -808,96 +845,122 @@ html_diagram = f"""
 </div>
 
 <script>
-const NODES = {nodes_json};
-const NODE_MAP = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const NODES = {nodes_json};
+  const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
 
-const hoverCard = document.getElementById('hover-card');
-const hoverPhase = document.getElementById('hover-phase');
-const hoverTitle = document.getElementById('hover-title');
-const hoverDesc = document.getElementById('hover-desc');
+  const stage = document.getElementById("stage");
+  const lineConceptBottom = document.getElementById("line-concept-bottom");
+  const lineLoopTop = document.getElementById("line-loop-top");
 
-const modalBackdrop = document.getElementById('modal-backdrop');
-const modalBadge = document.getElementById('modal-badge');
-const modalTitle = document.getElementById('modal-title');
-const modalDesc = document.getElementById('modal-desc');
-const modalActivities = document.getElementById('modal-activities');
-const modalOutputs = document.getElementById('modal-outputs');
-const modalNext = document.getElementById('modal-next');
-const modalClose = document.getElementById('modal-close');
+  function syncEdgeLines() {{
+    const stageRect = stage.getBoundingClientRect();
+    const vbW = 1280;
+    const vbH = 540;
+    const scale = Math.min(stageRect.width / vbW, stageRect.height / vbH);
+    const renderedW = vbW * scale;
+    const renderedH = vbH * scale;
+    const offsetX = stageRect.left + (stageRect.width - renderedW) / 2;
+    const offsetY = stageRect.top + (stageRect.height - renderedH) / 2;
 
-function positionHoverCard(e) {{
-  const pad = 16;
-  const cardW = 310;
-  const cardH = hoverCard.offsetHeight || 140;
-  let x = e.clientX + 18;
-  let y = e.clientY + 18;
+    const conceptX = offsetX + (295 / vbW) * renderedW;
+    const conceptBottomY = offsetY + (418 / vbH) * renderedH;
+    lineConceptBottom.style.left = conceptX + "px";
+    lineConceptBottom.style.height = Math.max(0, window.innerHeight - conceptBottomY) + "px";
 
-  if (x + cardW + pad > window.innerWidth) {{
-    x = e.clientX - cardW - 18;
+    const loopX = offsetX + (955 / vbW) * renderedW;
+    const loopTopY = offsetY + (44 / vbH) * renderedH;
+    lineLoopTop.style.left = loopX + "px";
+    lineLoopTop.style.top = "0px";
+    lineLoopTop.style.height = Math.max(0, loopTopY) + "px";
   }}
-  if (y + cardH + pad > window.innerHeight) {{
-    y = e.clientY - cardH - 18;
-  }}
-  hoverCard.style.left = Math.max(pad, x) + 'px';
-  hoverCard.style.top = Math.max(pad, y) + 'px';
-}}
 
-function openModal(data) {{
-  hoverCard.style.display = 'none';
-  modalBadge.textContent = data.phase;
-  modalTitle.textContent = data.title;
-  modalDesc.textContent = data.desc;
+  window.addEventListener("resize", syncEdgeLines);
+  setTimeout(syncEdgeLines, 0);
+  setTimeout(syncEdgeLines, 150);
+  syncEdgeLines();
 
-  modalActivities.innerHTML = data.activities.map(a => `<li>${{a}}</li>`).join('');
-  modalOutputs.innerHTML = data.outputs.map(o => `<li>${{o}}</li>`).join('');
-  modalNext.innerHTML = `Feeds into &rarr; ${{data.next}}`;
+  const hoverCard = document.getElementById("hover-card");
+  const hoverPhase = document.getElementById("hover-phase");
+  const hoverTitle = document.getElementById("hover-title");
+  const hoverDesc = document.getElementById("hover-desc");
 
-  modalBackdrop.style.display = 'flex';
-}}
+  const modalBackdrop = document.getElementById("modal-backdrop");
+  const modalClose = document.getElementById("modal-close");
+  const modalBadge = document.getElementById("modal-badge");
+  const modalTitle = document.getElementById("modal-title");
+  const modalDesc = document.getElementById("modal-desc");
+  const modalActivities = document.getElementById("modal-activities");
+  const modalOutputs = document.getElementById("modal-outputs");
+  const modalNext = document.getElementById("modal-next");
 
-function closeModal() {{
-  modalBackdrop.style.display = 'none';
-}}
+  function positionHoverCard(clientX, clientY) {{
+    const pad = 16;
+    const cardW = hoverCard.offsetWidth || 310;
+    const cardH = hoverCard.offsetHeight || 140;
+    let left = clientX + pad;
+    let top = clientY + pad;
 
-document.querySelectorAll('[data-node]').forEach(el => {{
-  const id = el.getAttribute('data-node');
-  const data = NODE_MAP[id];
-  if (!data) return;
-
-  el.addEventListener('mouseenter', (e) => {{
-    if (modalBackdrop.style.display === 'flex') return;
-    hoverPhase.textContent = data.phase;
-    hoverTitle.textContent = data.title;
-    hoverDesc.textContent = data.short;
-    hoverCard.style.display = 'block';
-    positionHoverCard(e);
-  }});
-
-  el.addEventListener('mousemove', (e) => {{
-    if (hoverCard.style.display === 'block') {{
-      positionHoverCard(e);
+    if (left + cardW > window.innerWidth - 10) {{
+      left = Math.max(10, clientX - cardW - pad);
     }}
+    if (top + cardH > window.innerHeight - 10) {{
+      top = Math.max(10, clientY - cardH - pad);
+    }}
+    hoverCard.style.left = left + "px";
+    hoverCard.style.top = top + "px";
+  }}
+
+  function openModal(nodeId) {{
+    const item = nodeMap[nodeId];
+    if (!item) return;
+    hoverCard.style.display = "none";
+    modalBadge.textContent = item.phase;
+    modalTitle.textContent = item.title;
+    modalDesc.textContent = item.desc;
+
+    modalActivities.innerHTML = item.activities.map(a => `<li>${{a}}</li>`).join("");
+    modalOutputs.innerHTML = item.outputs.map(o => `<li>${{o}}</li>`).join("");
+    modalNext.textContent = "Next Step: " + item.next;
+
+    modalBackdrop.style.display = "flex";
+  }}
+
+  function closeModal() {{
+    modalBackdrop.style.display = "none";
+  }}
+
+  document.querySelectorAll("[data-node]").forEach(el => {{
+    const id = el.getAttribute("data-node");
+    el.addEventListener("mouseenter", (e) => {{
+      const item = nodeMap[id];
+      if (!item || modalBackdrop.style.display === "flex") return;
+      hoverPhase.textContent = item.phase;
+      hoverTitle.textContent = item.title;
+      hoverDesc.textContent = item.short;
+      hoverCard.style.display = "block";
+      positionHoverCard(e.clientX, e.clientY);
+    }});
+    el.addEventListener("mousemove", (e) => {{
+      if (hoverCard.style.display === "block") {{
+        positionHoverCard(e.clientX, e.clientY);
+      }}
+    }});
+    el.addEventListener("mouseleave", () => {{
+      hoverCard.style.display = "none";
+    }});
+    el.addEventListener("click", () => openModal(id));
   }});
 
-  el.addEventListener('mouseleave', () => {{
-    hoverCard.style.display = 'none';
+  modalClose.addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", (e) => {{
+    if (e.target === modalBackdrop) closeModal();
   }});
-
-  el.addEventListener('click', () => {{
-    openModal(data);
+  document.addEventListener("keydown", (e) => {{
+    if (e.key === "Escape") closeModal();
   }});
-}});
-
-modalClose.addEventListener('click', closeModal);
-modalBackdrop.addEventListener('click', (e) => {{
-  if (e.target === modalBackdrop) closeModal();
-}});
-window.addEventListener('keydown', (e) => {{
-  if (e.key === 'Escape') closeModal();
-}});
 </script>
 </body>
 </html>
 """
 
-st.components.v1.html(html_diagram, height=840, scrolling=False)
+st.components.v1.html(html_diagram, height=780, scrolling=False)

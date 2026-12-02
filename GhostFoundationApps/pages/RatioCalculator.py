@@ -1,3 +1,4 @@
+import math
 import streamlit as st
 from branding import apply_ghost_theme, render_sidebar_auth, require_login
 
@@ -219,7 +220,14 @@ REDUCTOR_TYPES = {
     "Friction Pulleys (Flat/Round Belt)": {"low_eff": 80.0, "range_label": "80%–92%"},
     "Bevel Gears": {"low_eff": 50.0, "range_label": "50%–90%"},
     "Worm Gears": {"low_eff": 40.0, "range_label": "30%–85%"},
+    "Spindle (Lead / Trapezoidal Screw)": {"low_eff": 30.0, "range_label": "20%–70%"},
+    "Spindle (Ball Screw)": {"low_eff": 90.0, "range_label": "85%–95%"},
 }
+
+
+def is_spindle_reductor(red_name: str) -> bool:
+    return red_name.startswith("Spindle")
+
 
 FTC_MOTORS = {
     "goBILDA Yellow Jacket (Bare Motor - 6000 RPM)": {
@@ -376,24 +384,47 @@ FRC_MOTORS = {
 # 3. SESSION STATE FOR DYNAMIC STAGES
 # ==========================================
 DEFAULT_REDUCTOR = "Spur / Helical Gears"
+DEFAULT_EFF_PCT = float(REDUCTOR_TYPES[DEFAULT_REDUCTOR]["low_eff"])
 
 if "stages" not in st.session_state:
     st.session_state.stages = [
-        {"driving": 15, "driven": 30, "reductor": DEFAULT_REDUCTOR},
-        {"driving": 20, "driven": 25, "reductor": DEFAULT_REDUCTOR},
+        {
+            "driving": 15,
+            "driven": 30,
+            "pitch_mm": 4.0,
+            "reductor": DEFAULT_REDUCTOR,
+            "efficiency_pct": DEFAULT_EFF_PCT,
+        },
+        {
+            "driving": 20,
+            "driven": 25,
+            "pitch_mm": 4.0,
+            "reductor": DEFAULT_REDUCTOR,
+            "efficiency_pct": DEFAULT_EFF_PCT,
+        },
     ]
 else:
     for _stg in st.session_state.stages:
         if _stg.get("reductor") not in REDUCTOR_TYPES:
             _stg["reductor"] = DEFAULT_REDUCTOR
+        if "efficiency_pct" not in _stg:
+            _stg["efficiency_pct"] = float(REDUCTOR_TYPES[_stg["reductor"]]["low_eff"])
+        if "pitch_mm" not in _stg:
+            _stg["pitch_mm"] = 4.0
 
-if "target_rpm" not in st.session_state:
-    st.session_state.target_rpm = 300.0
+if "target_val" not in st.session_state:
+    st.session_state.target_val = 300.0
 
 
 def add_stage():
     st.session_state.stages.append(
-        {"driving": 18, "driven": 36, "reductor": DEFAULT_REDUCTOR}
+        {
+            "driving": 18,
+            "driven": 36,
+            "pitch_mm": 4.0,
+            "reductor": DEFAULT_REDUCTOR,
+            "efficiency_pct": DEFAULT_EFF_PCT,
+        }
     )
 
 
@@ -425,7 +456,7 @@ with st.sidebar:
 
     competition = st.radio(
         "Competition",
-        options=["FTC", "FRC"],
+        options=["FTC", "FRC", "Custom"],
         index=0,
         horizontal=True,
     )
@@ -433,16 +464,82 @@ with st.sidebar:
     if competition == "FTC":
         st.caption("FTC BIOBUZZ — Legal 12V DC Motors")
         motor_catalog = FTC_MOTORS
-    else:
+        selected_motor_name = st.selectbox(
+            "Motor Model",
+            options=list(motor_catalog.keys()),
+            index=0,
+        )
+        motor_spec = {**motor_catalog[selected_motor_name], "voltage_v": NOMINAL_VOLTAGE}
+    elif competition == "FRC":
         st.caption("FRC — Legal 12V Competition Motors")
         motor_catalog = FRC_MOTORS
-
-    selected_motor_name = st.selectbox(
-        "Motor Model",
-        options=list(motor_catalog.keys()),
-        index=0,
-    )
-    motor_spec = motor_catalog[selected_motor_name]
+        selected_motor_name = st.selectbox(
+            "Motor Model",
+            options=list(motor_catalog.keys()),
+            index=0,
+        )
+        motor_spec = {**motor_catalog[selected_motor_name], "voltage_v": NOMINAL_VOLTAGE}
+    else:
+        st.caption("Custom — Enter Your Own Motor Specs")
+        custom_motor_name = st.text_input(
+            "Custom Motor Label",
+            value="Custom DC Motor",
+            key="custom_motor_name",
+        )
+        c_m1, c_m2 = st.columns(2)
+        with c_m1:
+            custom_free_rpm = st.number_input(
+                "Free Speed [RPM]",
+                min_value=1.0,
+                max_value=100000.0,
+                value=6000.0,
+                step=50.0,
+                key="custom_free_rpm",
+            )
+            custom_stall_torque = st.number_input(
+                "Stall Torque [Nm]",
+                min_value=0.001,
+                max_value=500.0,
+                value=1.500,
+                step=0.050,
+                format="%.3f",
+                key="custom_stall_torque",
+            )
+        with c_m2:
+            custom_stall_current = st.number_input(
+                "Stall Current [A]",
+                min_value=0.1,
+                max_value=2000.0,
+                value=25.0,
+                step=0.5,
+                key="custom_stall_current",
+            )
+            custom_free_current = st.number_input(
+                "Free Current [A]",
+                min_value=0.0,
+                max_value=500.0,
+                value=0.80,
+                step=0.05,
+                format="%.2f",
+                key="custom_free_current",
+            )
+        custom_voltage_v = st.number_input(
+            "Nominal Voltage [V]",
+            min_value=0.1,
+            max_value=240.0,
+            value=NOMINAL_VOLTAGE,
+            step=0.5,
+            format="%.1f",
+            key="custom_voltage_v",
+        )
+        selected_motor_name = custom_motor_name.strip() or "Custom DC Motor"
+        motor_spec = {
+            "free_rpm": float(custom_free_rpm),
+            "stall_torque_nm": float(custom_stall_torque),
+            "stall_current_a": float(custom_stall_current),
+            "free_current_a": float(custom_free_current),
+            "voltage_v": float(custom_voltage_v),
+        }
 
     num_motors = st.number_input(
         "Number of Motors Coupled",
@@ -452,35 +549,61 @@ with st.sidebar:
         step=1,
     )
 
+    last_stage_obj = st.session_state.stages[-1] if st.session_state.stages else None
+    last_is_spindle = bool(last_stage_obj and is_spindle_reductor(last_stage_obj.get("reductor", "")))
+
     _preview_ratio = 1.0
-    for _stg in st.session_state.stages:
+    for _stg in st.session_state.stages[:-1]:
         if _stg["driving"] > 0:
             _preview_ratio *= _stg["driven"] / _stg["driving"]
-    _preview_out_free_rpm = (
-        (motor_spec["free_rpm"] / _preview_ratio) if _preview_ratio > 0 else motor_spec["free_rpm"]
-    )
-    max_rpm_slider = max(1.0, round(_preview_out_free_rpm, 1))
-    clamped_default_rpm = max(0.0, min(float(st.session_state.target_rpm), max_rpm_slider))
+
+    if last_is_spindle and last_stage_obj:
+        _pitch_mm = max(1e-3, float(last_stage_obj.get("pitch_mm", 4.0)))
+        _rpm_before_spindle = (
+            (motor_spec["free_rpm"] / _preview_ratio) if _preview_ratio > 0 else motor_spec["free_rpm"]
+        )
+        _preview_max_speed_mms = (_rpm_before_spindle / 60.0) * _pitch_mm
+        max_speed_slider = max(0.1, round(_preview_max_speed_mms, 1))
+        clamped_default_speed = max(0.0, min(float(st.session_state.target_val), max_speed_slider))
+    else:
+        _last_stg = st.session_state.stages[-1]
+        if _last_stg["driving"] > 0:
+            _preview_ratio *= _last_stg["driven"] / _last_stg["driving"]
+        _preview_out_free_rpm = (
+            (motor_spec["free_rpm"] / _preview_ratio) if _preview_ratio > 0 else motor_spec["free_rpm"]
+        )
+        max_rpm_slider = max(1.0, round(_preview_out_free_rpm, 1))
+        clamped_default_rpm = max(0.0, min(float(st.session_state.target_val), max_rpm_slider))
 
     st.divider()
     st.markdown("**Target Operating Point**")
     show_target = st.checkbox("Show Target Speed Marker", value=True)
     if show_target:
-        target_rpm = st.slider(
-            "Target Output Speed [RPM]",
-            min_value=0.0,
-            max_value=max_rpm_slider,
-            value=clamped_default_rpm,
-            step=max(0.5, round(max_rpm_slider / 200.0, 1)),
-            key="target_rpm_slider",
-        )
-        st.session_state.target_rpm = target_rpm
+        if last_is_spindle:
+            target_val = st.slider(
+                "Target Linear Speed [mm/s]",
+                min_value=0.0,
+                max_value=max_speed_slider,
+                value=clamped_default_speed,
+                step=max(0.1, round(max_speed_slider / 200.0, 1)),
+                key="target_speed_slider",
+            )
+        else:
+            target_val = st.slider(
+                "Target Output Speed [RPM]",
+                min_value=0.0,
+                max_value=max_rpm_slider,
+                value=clamped_default_rpm,
+                step=max(0.5, round(max_rpm_slider / 200.0, 1)),
+                key="target_rpm_slider",
+            )
+        st.session_state.target_val = target_val
     else:
-        target_rpm = clamped_default_rpm
+        target_val = clamped_default_speed if last_is_spindle else clamped_default_rpm
 
     st.divider()
     st.markdown("**Transmission Stages**")
-    st.caption("Format: **Driving Teeth** (Input) : **Driven Teeth** (Output)")
+    st.caption("Format: **Driving Teeth** (Input) : **Driven Teeth** (Output) or **Spindle Pitch** [mm/rev]")
 
     btn_col1, btn_col2 = st.columns(2)
     with btn_col1:
@@ -494,126 +617,218 @@ with st.sidebar:
         )
 
     reductor_names = list(REDUCTOR_TYPES.keys())
-    for idx, stage in enumerate(st.session_state.stages):
-        current_red = stage.get("reductor", DEFAULT_REDUCTOR)
-        red_idx = reductor_names.index(current_red) if current_red in reductor_names else 0
-        with st.expander(
-            f"Stage {idx + 1} ({stage['driving']}:{stage['driven']}) • {current_red.split()[0]}",
-            expanded=True,
-        ):
-            selected_reductor = st.selectbox(
-                "Reductor",
-                options=reductor_names,
-                index=red_idx,
-                key=f"red_{idx}",
+    with st.container(height=280):
+        for idx, stage in enumerate(st.session_state.stages):
+            current_red = stage.get("reductor", DEFAULT_REDUCTOR)
+            red_idx = reductor_names.index(current_red) if current_red in reductor_names else 0
+            stage_is_spindle = is_spindle_reductor(current_red)
+            expander_label = (
+                f"Stage {idx + 1} ({stage.get('pitch_mm', 4.0):.1f} mm/rev) • {current_red.split()[0]}"
+                if stage_is_spindle
+                else f"Stage {idx + 1} ({stage['driving']}:{stage['driven']}) • {current_red.split()[0]}"
             )
-            red_info = REDUCTOR_TYPES[selected_reductor]
-            st.caption(
-                f"Lower-end efficiency: **{red_info['low_eff']:.0f}%** "
-                f"(typical: {red_info['range_label']})"
-            )
+            with st.expander(expander_label, expanded=(idx == 0)):
+                selected_reductor = st.selectbox(
+                    "Reductor",
+                    options=reductor_names,
+                    index=red_idx,
+                    key=f"red_{idx}",
+                )
+                red_info = REDUCTOR_TYPES[selected_reductor]
 
-            c1, c2 = st.columns(2)
-            with c1:
-                driving = st.number_input(
-                    "Driving (In)",
-                    min_value=1,
-                    max_value=500,
-                    value=int(stage["driving"]),
-                    step=1,
-                    key=f"drv_{idx}",
+                if selected_reductor != current_red:
+                    default_eff = float(red_info["low_eff"])
+                    st.session_state.stages[idx]["efficiency_pct"] = default_eff
+                    st.session_state[f"eff_{idx}"] = default_eff
+
+                current_eff = float(
+                    st.session_state.stages[idx].get("efficiency_pct", red_info["low_eff"])
                 )
-            with c2:
-                driven = st.number_input(
-                    "Driven (Out)",
-                    min_value=1,
-                    max_value=500,
-                    value=int(stage["driven"]),
-                    step=1,
-                    key=f"drn_{idx}",
+                stage_eff_input = st.number_input(
+                    f"Efficiency [%] (typical: {red_info['range_label']})",
+                    min_value=1.0,
+                    max_value=100.0,
+                    value=max(1.0, min(100.0, current_eff)),
+                    step=1.0,
+                    format="%.1f",
+                    key=f"eff_{idx}",
                 )
-            st.session_state.stages[idx]["reductor"] = selected_reductor
-            st.session_state.stages[idx]["driving"] = driving
-            st.session_state.stages[idx]["driven"] = driven
+
+                if is_spindle_reductor(selected_reductor):
+                    pitch_mm = st.number_input(
+                        "Lead Screw Pitch [mm/rev]",
+                        min_value=0.1,
+                        max_value=200.0,
+                        value=float(stage.get("pitch_mm", 4.0)),
+                        step=0.5,
+                        format="%.2f",
+                        key=f"pitch_{idx}",
+                    )
+                    driving = int(stage["driving"])
+                    driven = int(stage["driven"])
+                else:
+                    pitch_mm = float(stage.get("pitch_mm", 4.0))
+                    c1, c2 = st.columns(2)
+                    with c1:
+                        driving = st.number_input(
+                            "Driving (In)",
+                            min_value=1,
+                            max_value=500,
+                            value=int(stage["driving"]),
+                            step=1,
+                            key=f"drv_{idx}",
+                        )
+                    with c2:
+                        driven = st.number_input(
+                            "Driven (Out)",
+                            min_value=1,
+                            max_value=500,
+                            value=int(stage["driven"]),
+                            step=1,
+                            key=f"drn_{idx}",
+                        )
+
+                st.session_state.stages[idx]["reductor"] = selected_reductor
+                st.session_state.stages[idx]["efficiency_pct"] = float(stage_eff_input)
+                st.session_state.stages[idx]["driving"] = driving
+                st.session_state.stages[idx]["driven"] = driven
+                st.session_state.stages[idx]["pitch_mm"] = float(pitch_mm)
 
 
 # ==========================================
-# 5. COMPOUND RATIO & TORQUE CALCULATIONS
+# 5. COMPOUND RATIO, FORCE & TORQUE CALCULATIONS
 # ==========================================
 in_free_rpm = motor_spec["free_rpm"]
 in_stall_torque_nm = motor_spec["stall_torque_nm"] * num_motors
 in_stall_current_a = motor_spec["stall_current_a"] * num_motors
 in_free_current_a = motor_spec["free_current_a"] * num_motors
+active_voltage_v = float(motor_spec.get("voltage_v", NOMINAL_VOLTAGE))
 
 total_ratio = 1.0
 total_efficiency = 1.0
 stage_summaries = []
 
+num_stages = len(st.session_state.stages)
+final_is_spindle = is_spindle_reductor(st.session_state.stages[-1].get("reductor", DEFAULT_REDUCTOR))
+
 for idx, stg in enumerate(st.session_state.stages):
     drv = stg["driving"]
     drn = stg["driven"]
+    pitch_mm = float(stg.get("pitch_mm", 4.0))
     red_name = stg.get("reductor", DEFAULT_REDUCTOR)
     red_info = REDUCTOR_TYPES.get(red_name, REDUCTOR_TYPES[DEFAULT_REDUCTOR])
-    stage_eff_pct = float(red_info["low_eff"])
+    stage_eff_pct = float(stg.get("efficiency_pct", red_info["low_eff"]))
     stage_eff = stage_eff_pct / 100.0
+    stg_is_spindle = is_spindle_reductor(red_name)
 
-    ratio = drn / drv
-    total_ratio *= ratio
-    total_efficiency *= stage_eff
-
-    if ratio > 1.0:
-        ratio_type = "Reduction"
-    elif ratio < 1.0:
-        ratio_type = "Overdrive"
+    if stg_is_spindle:
+        total_efficiency *= stage_eff
+        stage_summaries.append(
+            {
+                "index": idx + 1,
+                "driving": drv,
+                "driven": drn,
+                "pitch_mm": pitch_mm,
+                "reductor": red_name,
+                "efficiency_pct": stage_eff_pct,
+                "ratio": None,
+                "type": "Spindle",
+                "is_overdrive": False,
+                "is_spindle": True,
+            }
+        )
     else:
-        ratio_type = "1:1 Direct"
+        ratio = drn / drv
+        total_ratio *= ratio
+        total_efficiency *= stage_eff
 
-    stage_summaries.append(
-        {
-            "index": idx + 1,
-            "driving": drv,
-            "driven": drn,
-            "reductor": red_name,
-            "efficiency_pct": stage_eff_pct,
-            "ratio": ratio,
-            "type": ratio_type,
-            "is_overdrive": ratio < 1.0,
-        }
-    )
+        if ratio > 1.0:
+            ratio_type = "Reduction"
+        elif ratio < 1.0:
+            ratio_type = "Overdrive"
+        else:
+            ratio_type = "1:1 Direct"
 
-num_stages = len(stage_summaries)
+        stage_summaries.append(
+            {
+                "index": idx + 1,
+                "driving": drv,
+                "driven": drn,
+                "pitch_mm": pitch_mm,
+                "reductor": red_name,
+                "efficiency_pct": stage_eff_pct,
+                "ratio": ratio,
+                "type": ratio_type,
+                "is_overdrive": ratio < 1.0,
+                "is_spindle": False,
+            }
+        )
+
 total_ratio_type = (
     "Reduction" if total_ratio > 1.0 else ("Overdrive" if total_ratio < 1.0 else "1:1 Direct")
 )
 
-out_free_rpm = in_free_rpm / total_ratio
-out_stall_torque_nm = in_stall_torque_nm * total_ratio * total_efficiency
-out_omega_free = out_free_rpm * (2.0 * 3.14159265359 / 60.0)
-out_max_power_w = (out_stall_torque_nm * out_omega_free) / 4.0
+if final_is_spindle:
+    spindle_stage = st.session_state.stages[-1]
+    spindle_pitch_mm = max(1e-3, float(spindle_stage.get("pitch_mm", 4.0)))
+    spindle_pitch_m = spindle_pitch_mm / 1000.0
+    spindle_eff = float(spindle_stage.get("efficiency_pct", REDUCTOR_TYPES[spindle_stage["reductor"]]["low_eff"])) / 100.0
 
+    rpm_into_spindle = in_free_rpm / total_ratio
+    torque_into_spindle_nm = in_stall_torque_nm * total_ratio * (total_efficiency / max(spindle_eff, 1e-9))
 
-def eval_at_output_rpm(rpm: float):
-    clamped_rpm = max(0.0, min(rpm, out_free_rpm))
-    speed_frac = (clamped_rpm / out_free_rpm) if out_free_rpm > 0 else 0.0
-    load_frac = 1.0 - speed_frac
-    torque = out_stall_torque_nm * load_frac
-    omega = clamped_rpm * (2.0 * 3.14159265359 / 60.0)
-    power = torque * omega
-    current_a = in_free_current_a + (in_stall_current_a - in_free_current_a) * load_frac
-    elec_power_w = NOMINAL_VOLTAGE * current_a
-    eff_pct = max(0.0, min(100.0, (power / elec_power_w) * 100.0)) if elec_power_w > 0 else 0.0
-    return clamped_rpm, torque, power, eff_pct
+    out_max_speed_mms = (rpm_into_spindle / 60.0) * spindle_pitch_mm
+    out_max_speed_mps = out_max_speed_mms / 1000.0
+    out_stall_force_n = (2.0 * math.pi * torque_into_spindle_nm * spindle_eff) / spindle_pitch_m
+    out_max_power_w = (out_stall_force_n * out_max_speed_mps) / 4.0
 
+    def eval_at_output_speed(speed_mms: float):
+        clamped_speed_mms = max(0.0, min(speed_mms, out_max_speed_mms))
+        speed_frac = (clamped_speed_mms / out_max_speed_mms) if out_max_speed_mms > 0 else 0.0
+        load_frac = 1.0 - speed_frac
+        force_n = out_stall_force_n * load_frac
+        power_w = force_n * (clamped_speed_mms / 1000.0)
+        current_a = in_free_current_a + (in_stall_current_a - in_free_current_a) * load_frac
+        elec_power_w = active_voltage_v * current_a
+        eff_pct = max(0.0, min(100.0, (power_w / elec_power_w) * 100.0)) if elec_power_w > 0 else 0.0
+        return clamped_speed_mms, force_n, power_w, eff_pct
 
-num_pts = 81
-peak_eff_pct = 0.0
-peak_eff_rpm = 0.0
-for i in range(num_pts):
-    rpm_i = out_free_rpm * i / (num_pts - 1)
-    _, _, _, e_i = eval_at_output_rpm(rpm_i)
-    if e_i > peak_eff_pct:
-        peak_eff_pct = e_i
-        peak_eff_rpm = rpm_i
+    num_pts = 81
+    peak_eff_pct = 0.0
+    peak_eff_x = 0.0
+    for i in range(num_pts):
+        spd_i = out_max_speed_mms * i / (num_pts - 1)
+        _, _, _, e_i = eval_at_output_speed(spd_i)
+        if e_i > peak_eff_pct:
+            peak_eff_pct = e_i
+            peak_eff_x = spd_i
+else:
+    out_free_rpm = in_free_rpm / total_ratio
+    out_stall_torque_nm = in_stall_torque_nm * total_ratio * total_efficiency
+    out_omega_free = out_free_rpm * (2.0 * math.pi / 60.0)
+    out_max_power_w = (out_stall_torque_nm * out_omega_free) / 4.0
+
+    def eval_at_output_rpm(rpm: float):
+        clamped_rpm = max(0.0, min(rpm, out_free_rpm))
+        speed_frac = (clamped_rpm / out_free_rpm) if out_free_rpm > 0 else 0.0
+        load_frac = 1.0 - speed_frac
+        torque = out_stall_torque_nm * load_frac
+        omega = clamped_rpm * (2.0 * math.pi / 60.0)
+        power = torque * omega
+        current_a = in_free_current_a + (in_stall_current_a - in_free_current_a) * load_frac
+        elec_power_w = active_voltage_v * current_a
+        eff_pct = max(0.0, min(100.0, (power / elec_power_w) * 100.0)) if elec_power_w > 0 else 0.0
+        return clamped_rpm, torque, power, eff_pct
+
+    num_pts = 81
+    peak_eff_pct = 0.0
+    peak_eff_x = 0.0
+    for i in range(num_pts):
+        rpm_i = out_free_rpm * i / (num_pts - 1)
+        _, _, _, e_i = eval_at_output_rpm(rpm_i)
+        if e_i > peak_eff_pct:
+            peak_eff_pct = e_i
+            peak_eff_x = rpm_i
 
 
 # ==========================================
@@ -634,7 +849,7 @@ with col_left:
         """,
         unsafe_allow_html=True,
     )
-    st.caption(f"**{selected_motor_name}**")
+    st.caption(f"**{selected_motor_name}** ({active_voltage_v:.1f}V)")
     l_row1_c1, l_row1_c2 = st.columns(2)
     l_row1_c1.metric("Starting Stall Torque", f"{in_stall_torque_nm:.3f} Nm")
     l_row1_c2.metric("Total Stall Current", f"{in_stall_current_a:.1f} A")
@@ -647,15 +862,24 @@ with col_left:
 with col_mid:
     rows_html = []
     for stg in stage_summaries:
-        badge_cls = "stage-badge stage-badge-od" if stg["is_overdrive"] else "stage-badge"
+        if stg["is_spindle"]:
+            detail_html = f'<span class="stage-teeth">Pitch {stg["pitch_mm"]:.2f} mm/rev</span>'
+            badge_html = '<span class="stage-badge stage-badge-od">Spindle</span>'
+        else:
+            detail_html = (
+                f'<span class="stage-teeth">{stg["driving"]}T <span class="stage-arrow">→</span> {stg["driven"]}T</span>'
+            )
+            badge_cls = "stage-badge stage-badge-od" if stg["is_overdrive"] else "stage-badge"
+            badge_html = f'<span class="{badge_cls}">{stg["ratio"]:.2f} : 1 ({stg["type"]})</span>'
+
         rows_html.append(
             f'<div class="stage-compact">'
             f'<div class="stage-left">'
             f'<span class="stage-tag">S{stg["index"]}</span>'
-            f'<span class="stage-teeth">{stg["driving"]}T <span class="stage-arrow">→</span> {stg["driven"]}T</span>'
+            f'{detail_html}'
             f'<span class="stage-red">{stg["reductor"]} ({stg["efficiency_pct"]:.0f}%)</span>'
             f'</div>'
-            f'<span class="{badge_cls}">{stg["ratio"]:.2f} : 1 ({stg["type"]})</span>'
+            f'{badge_html}'
             f'</div>'
         )
 
@@ -673,7 +897,7 @@ with col_mid:
     )
 
     m1, m2 = st.columns(2)
-    m1.metric(f"Total Ratio ({total_ratio_type})", f"{total_ratio:.2f} : 1")
+    m1.metric(f"Gear Ratio ({total_ratio_type})", f"{total_ratio:.2f} : 1")
     m2.metric("Efficiency", f"{total_efficiency * 100.0:.1f}%")
 
 # ---------- RIGHT: OUTCOMING VALUES ----------
@@ -681,7 +905,7 @@ with col_right:
     st.markdown(
         """
         <div class="ghost-panel">
-            <div class="panel-header">Output • Final Shaft</div>
+            <div class="panel-header">Output • Final Stage</div>
             <div class="panel-title">Outcoming Values</div>
         </div>
         """,
@@ -689,20 +913,26 @@ with col_right:
     )
     st.caption(f"After **{num_stages}** transmission stage{'s' if num_stages != 1 else ''}")
     r_row1_c1, r_row1_c2 = st.columns(2)
-    r_row1_c1.metric(
-        "Output Stall Torque",
-        f"{out_stall_torque_nm:.3f} Nm",
-        delta=f"{out_stall_torque_nm - in_stall_torque_nm:+.3f} Nm",
-    )
-    r_row1_c2.metric("Peak Mechanical Power", f"{out_max_power_w:.1f} W")
-
     r_row2_c1, r_row2_c2 = st.columns(2)
-    r_row2_c1.metric(
-        "Output Free Speed",
-        f"{out_free_rpm:,.1f} RPM",
-        delta=f"{out_free_rpm - in_free_rpm:+,.1f} RPM",
-    )
-    r_row2_c2.metric("Max Current Draw (Stall)", f"{in_stall_current_a:.1f} A")
+
+    if final_is_spindle:
+        r_row1_c1.metric("Output Axial Force", f"{out_stall_force_n:,.1f} N")
+        r_row1_c2.metric("Peak Mechanical Power", f"{out_max_power_w:.1f} W")
+        r_row2_c1.metric("Output Linear Speed", f"{out_max_speed_mms:,.1f} mm/s")
+        r_row2_c2.metric("Max Current Draw (Stall)", f"{in_stall_current_a:.1f} A")
+    else:
+        r_row1_c1.metric(
+            "Output Stall Torque",
+            f"{out_stall_torque_nm:.3f} Nm",
+            delta=f"{out_stall_torque_nm - in_stall_torque_nm:+.3f} Nm",
+        )
+        r_row1_c2.metric("Peak Mechanical Power", f"{out_max_power_w:.1f} W")
+        r_row2_c1.metric(
+            "Output Free Speed",
+            f"{out_free_rpm:,.1f} RPM",
+            delta=f"{out_free_rpm - in_free_rpm:+,.1f} RPM",
+        )
+        r_row2_c2.metric("Max Current Draw (Stall)", f"{in_stall_current_a:.1f} A")
 
 
 # ==========================================
@@ -713,33 +943,71 @@ pad_l, pad_r, pad_t, pad_b = 58, 62, 16, 26
 plot_w = svg_w - pad_l - pad_r
 plot_h = svg_h - pad_t - pad_b
 
-max_t = max(out_stall_torque_nm, 1e-6)
-max_p = max(out_max_power_w, 1e-6)
-max_r = max(out_free_rpm, 1e-6)
-
 torque_pts = []
 power_pts = []
 eff_pts = []
 
-for i in range(num_pts):
-    rpm_i = out_free_rpm * i / (num_pts - 1)
-    _, t_i, p_i, e_i = eval_at_output_rpm(rpm_i)
-    x = pad_l + (rpm_i / max_r) * plot_w
-    y_t = pad_t + (1.0 - t_i / max_t) * plot_h
-    y_p = pad_t + (1.0 - p_i / max_p) * plot_h
-    y_e = pad_t + (1.0 - e_i / 100.0) * plot_h
-    torque_pts.append(f"{x:.1f},{y_t:.1f}")
-    power_pts.append(f"{x:.1f},{y_p:.1f}")
-    eff_pts.append(f"{x:.1f},{y_e:.1f}")
+if final_is_spindle:
+    max_load = max(out_stall_force_n, 1e-6)
+    max_p = max(out_max_power_w, 1e-6)
+    max_x = max(out_max_speed_mms, 1e-6)
+
+    for i in range(num_pts):
+        spd_i = out_max_speed_mms * i / (num_pts - 1)
+        _, f_i, p_i, e_i = eval_at_output_speed(spd_i)
+        x = pad_l + (spd_i / max_x) * plot_w
+        y_l = pad_t + (1.0 - f_i / max_load) * plot_h
+        y_p = pad_t + (1.0 - p_i / max_p) * plot_h
+        y_e = pad_t + (1.0 - e_i / 100.0) * plot_h
+        torque_pts.append(f"{x:.1f},{y_l:.1f}")
+        power_pts.append(f"{x:.1f},{y_p:.1f}")
+        eff_pts.append(f"{x:.1f},{y_e:.1f}")
+
+    t_spd, t_force, t_power, t_eff = eval_at_output_speed(target_val)
+    tgt_x = pad_l + (t_spd / max_x) * plot_w
+    tgt_y_l = pad_t + (1.0 - t_force / max_load) * plot_h
+    tgt_y_p = pad_t + (1.0 - t_power / max_p) * plot_h
+    tgt_y_e = pad_t + (1.0 - t_eff / 100.0) * plot_h
+
+    curve_heading = "Output Spindle Curve (Axial Force, Mechanical Power &amp; Efficiency vs. Linear Speed)"
+    load_legend_label = f"Force ({out_stall_force_n:,.1f} N)"
+    load_top_label = f"{out_stall_force_n:,.0f}N"
+    x_mid_label = f"{out_max_speed_mms * 0.5:,.1f} mm/s"
+    x_max_label = f"{out_max_speed_mms:,.1f} mm/s"
+    peak_eff_x_label = f"{peak_eff_x:,.1f} mm/s"
+    target_readout_text = f"Target @ {t_spd:,.1f} mm/s: {t_force:,.1f} N • {t_power:.1f} W • {t_eff:.1f}% eff"
+else:
+    max_load = max(out_stall_torque_nm, 1e-6)
+    max_p = max(out_max_power_w, 1e-6)
+    max_x = max(out_free_rpm, 1e-6)
+
+    for i in range(num_pts):
+        rpm_i = out_free_rpm * i / (num_pts - 1)
+        _, t_i, p_i, e_i = eval_at_output_rpm(rpm_i)
+        x = pad_l + (rpm_i / max_x) * plot_w
+        y_l = pad_t + (1.0 - t_i / max_load) * plot_h
+        y_p = pad_t + (1.0 - p_i / max_p) * plot_h
+        y_e = pad_t + (1.0 - e_i / 100.0) * plot_h
+        torque_pts.append(f"{x:.1f},{y_l:.1f}")
+        power_pts.append(f"{x:.1f},{y_p:.1f}")
+        eff_pts.append(f"{x:.1f},{y_e:.1f}")
+
+    t_rpm, t_torque, t_power, t_eff = eval_at_output_rpm(target_val)
+    tgt_x = pad_l + (t_rpm / max_x) * plot_w
+    tgt_y_l = pad_t + (1.0 - t_torque / max_load) * plot_h
+    tgt_y_p = pad_t + (1.0 - t_power / max_p) * plot_h
+    tgt_y_e = pad_t + (1.0 - t_eff / 100.0) * plot_h
+
+    curve_heading = "Output Shaft Curve (Torque, Mechanical Power &amp; Efficiency vs. Speed)"
+    load_legend_label = f"Torque ({out_stall_torque_nm:.3f} Nm)"
+    load_top_label = f"{out_stall_torque_nm:.2f}Nm"
+    x_mid_label = f"{out_free_rpm * 0.5:,.0f} RPM"
+    x_max_label = f"{out_free_rpm:,.0f} RPM"
+    peak_eff_x_label = f"{peak_eff_x:,.0f} RPM"
+    target_readout_text = f"Target @ {t_rpm:,.1f} RPM: {t_torque:.3f} Nm • {t_power:.1f} W • {t_eff:.1f}% eff"
 
 peak_x = pad_l + 0.5 * plot_w
 peak_y = pad_t + (1.0 - (out_max_power_w / max_p)) * plot_h
-
-t_rpm, t_torque, t_power, t_eff = eval_at_output_rpm(target_rpm)
-tgt_x = pad_l + (t_rpm / max_r) * plot_w
-tgt_y_t = pad_t + (1.0 - t_torque / max_t) * plot_h
-tgt_y_p = pad_t + (1.0 - t_power / max_p) * plot_h
-tgt_y_e = pad_t + (1.0 - t_eff / 100.0) * plot_h
 
 target_marker_svg = ""
 target_readout_html = ""
@@ -748,13 +1016,13 @@ if show_target:
     target_marker_svg = (
         f'<line x1="{tgt_x:.1f}" y1="{pad_t}" x2="{tgt_x:.1f}" y2="{pad_t + plot_h}" '
         f'stroke="rgba(245,158,11,0.55)" stroke-dasharray="4,3" stroke-width="1.4"/>'
-        f'<circle cx="{tgt_x:.1f}" cy="{tgt_y_t:.1f}" r="4.5" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>'
+        f'<circle cx="{tgt_x:.1f}" cy="{tgt_y_l:.1f}" r="4.5" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>'
         f'<circle cx="{tgt_x:.1f}" cy="{tgt_y_p:.1f}" r="4.5" fill="#9CA3AF" stroke="#F59E0B" stroke-width="2"/>'
         f'<circle cx="{tgt_x:.1f}" cy="{tgt_y_e:.1f}" r="4.5" fill="#60A5FA" stroke="#F59E0B" stroke-width="2"/>'
     )
     target_readout_html = (
         f'<span class="curve-target-readout">'
-        f'Target @ {t_rpm:,.1f} RPM: {t_torque:.3f} Nm • {t_power:.1f} W • {t_eff:.1f}% eff'
+        f'{target_readout_text}'
         f'</span>'
     )
     target_legend_html = '<span class="legend-item"><span class="legend-swatch-target"></span>Target</span>'
@@ -766,12 +1034,12 @@ torque_pts_str = " ".join(torque_pts)
 curve_html = (
     '<div class="curve-panel">'
     '<div class="curve-top-bar">'
-    '<span class="curve-title">Output Shaft Curve (Torque, Mechanical Power &amp; Efficiency vs. Speed)</span>'
+    f'<span class="curve-title">{curve_heading}</span>'
     f"{target_readout_html}"
     '<div class="curve-legend">'
-    f'<span class="legend-item"><span class="legend-swatch-torque"></span>Torque ({out_stall_torque_nm:.3f} Nm)</span>'
+    f'<span class="legend-item"><span class="legend-swatch-torque"></span>{load_legend_label}</span>'
     f'<span class="legend-item"><span class="legend-swatch-power"></span>Power ({out_max_power_w:.1f} W max)</span>'
-    f'<span class="legend-item"><span class="legend-swatch-eff"></span>Efficiency ({peak_eff_pct:.1f}% peak @ {peak_eff_rpm:,.0f} RPM)</span>'
+    f'<span class="legend-item"><span class="legend-swatch-eff"></span>Efficiency ({peak_eff_pct:.1f}% peak @ {peak_eff_x_label})</span>'
     f"{target_legend_html}"
     "</div>"
     "</div>"
@@ -785,14 +1053,14 @@ curve_html = (
     f'<polyline fill="none" stroke="#FFFFFF" stroke-width="2.4" points="{torque_pts_str}"/>'
     f'<circle cx="{peak_x:.1f}" cy="{peak_y:.1f}" r="4" fill="#FFFFFF"/>'
     f"{target_marker_svg}"
-    f'<text x="{pad_l - 6}" y="{pad_t + 10}" text-anchor="end" fill="rgba(255,255,255,0.65)" font-size="11">{out_stall_torque_nm:.2f}Nm</text>'
+    f'<text x="{pad_l - 6}" y="{pad_t + 10}" text-anchor="end" fill="rgba(255,255,255,0.65)" font-size="11">{load_top_label}</text>'
     f'<text x="{pad_l - 6}" y="{pad_t + plot_h}" text-anchor="end" fill="rgba(255,255,255,0.5)" font-size="11">0</text>'
     f'<text x="{pad_l + plot_w + 6}" y="{pad_t + 10}" text-anchor="start" fill="#60A5FA" font-size="11">100%</text>'
     f'<text x="{pad_l + plot_w + 6}" y="{pad_t + 24}" text-anchor="start" fill="rgba(255,255,255,0.55)" font-size="10">{out_max_power_w:.1f}W</text>'
     f'<text x="{pad_l + plot_w + 6}" y="{pad_t + plot_h}" text-anchor="start" fill="rgba(255,255,255,0.5)" font-size="11">0</text>'
-    f'<text x="{pad_l}" y="{svg_h - 6}" text-anchor="start" fill="rgba(255,255,255,0.6)" font-size="11">0 RPM</text>'
-    f'<text x="{peak_x:.1f}" y="{svg_h - 6}" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-size="11">{out_free_rpm * 0.5:,.0f} RPM</text>'
-    f'<text x="{pad_l + plot_w}" y="{svg_h - 6}" text-anchor="end" fill="rgba(255,255,255,0.6)" font-size="11">{out_free_rpm:,.0f} RPM</text>'
+    f'<text x="{pad_l}" y="{svg_h - 6}" text-anchor="start" fill="rgba(255,255,255,0.6)" font-size="11">0</text>'
+    f'<text x="{peak_x:.1f}" y="{svg_h - 6}" text-anchor="middle" fill="rgba(255,255,255,0.6)" font-size="11">{x_mid_label}</text>'
+    f'<text x="{pad_l + plot_w}" y="{svg_h - 6}" text-anchor="end" fill="rgba(255,255,255,0.6)" font-size="11">{x_max_label}</text>'
     "</svg>"
     "</div>"
 )
